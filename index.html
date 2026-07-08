@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ur-PK" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sehat Companion - Weight Loss & Calorie Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- App Background Gradients -->
+    <div class="bg-gradient bg-gradient-1"></div>
+    <div class="bg-gradient bg-gradient-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i data-lucide="activity"></i>
+                </div>
+                <div>
+                    <h1>Sehat Companion</h1>
+                    <p>Pakistani Diet & Calorie Tracker</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" title="Change Theme">
+                    <i data-lucide="sun" id="sun-icon"></i>
+                    <i data-lucide="moon" id="moon-icon" style="display: none;"></i>
+                </button>
+                <button id="reset-app" class="btn-secondary btn-small reset-btn" style="display: none;">
+                    <i data-lucide="rotate-ccw"></i> Reset Data
+                </button>
+            </div>
+        </header>
+
+        <!-- ONBOARDING FLOW -->
+        <section id="onboarding-section" class="onboarding-card glass-panel">
+            <div class="onboarding-progress">
+                <div class="step-indicator active" data-step="1">1<span>Buniyaadi Maloomat</span></div>
+                <div class="step-line"></div>
+                <div class="step-indicator" data-step="2">2<span>Khorak aur Pani</span></div>
+                <div class="step-line"></div>
+                <div class="step-indicator" data-step="3">3<span>Jild ki Khasusiyat</span></div>
+            </div>
+
+            <!-- Step 1: Physical Parameters -->
+            <div class="onboarding-step" id="step-1-content">
+                <h2>Buniyaadi Maloomat (Basic Info)</h2>
+                <p class="subtitle">Apna weight loss target set karne ke liye details enter karein</p>
+
+                <div class="form-grid">
+                    <div class="form-group full-width">
+                        <label>Gender (Jins)</label>
+                        <div class="gender-selector">
+                            <button type="button" class="gender-btn active" data-gender="female">
+                                <i data-lucide="venus"></i> Female (Khaatoon)
+                            </button>
+                            <button type="button" class="gender-btn" data-gender="male">
+                                <i data-lucide="mars"></i> Male (Mard)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-age">Age (Umar) - Years</label>
+                        <input type="number" id="input-age" placeholder="e.g. 25" min="10" max="100" value="25" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-height">Height (Qadd) - cm</label>
+                        <input type="number" id="input-height" placeholder="e.g. 162" min="100" max="250" value="162" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-weight">Current Weight (Wazan) - kg</label>
+                        <input type="number" id="input-weight" placeholder="e.g. 75" min="30" max="200" value="75" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-target-weight">Target Weight (Hadaf) - kg</label>
+                        <input type="number" id="input-target-weight" placeholder="e.g. 60" min="30" max="200" value="60" required>
+                    </div>
+                </div>
+
+                <div class="onboarding-footer">
+                    <div></div>
+                    <button id="btn-goto-step2" class="btn-primary">Aagay Barhein <i data-lucide="arrow-right"></i></button>
+                </div>
+            </div>
+
+            <!-- Step 2: Food routine & water intake -->
+            <div class="onboarding-step hidden" id="step-2-content">
+                <h2>Daily Food Routine (Rozana ki Khorak)</h2>
+                <p class="subtitle">Aap aam taur par din bhar me kya khati/khate hain? (Pakistani Foods ki details dein)</p>
+
+                <div class="form-group">
+                    <label for="input-routine-breakfast">Breakfast (Nashta)</label>
+                    <textarea id="input-routine-breakfast" rows="2" placeholder="e.g. 1 Paratha, 1 Half fry Anda aur 1 cup Chai meethi" required>1 Paratha, 1 Anda Half fry aur 1 cup Chai meethi</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-routine-lunch">Lunch (Dopehr ka Khana)</label>
+                    <textarea id="input-routine-lunch" rows="2" placeholder="e.g. 1 cup Biryani, Raita aur salad" required>1 plate Biryani aur Raita</textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="input-routine-dinner">Dinner (Raat ka Khana)</label>
+                    <textarea id="input-routine-dinner" rows="2" placeholder="e.g. 1 Roti aur Aloo Gobi ka salan" required>1 Roti aur Aloo Gobi ka salan</textarea>
+                </div>
+
+                <div class="form-grid" style="margin-top: 1.5rem;">
+                    <div class="form-group">
+                        <label for="input-routine-water">Daily Water (Rozana pani ka istehsal) - Glasses</label>
+                        <div class="counter-input">
+                            <button type="button" class="counter-btn" id="water-dec">-</button>
+                            <input type="number" id="input-routine-water" value="5" min="1" max="30" readonly>
+                            <button type="button" class="counter-btn" id="water-inc">+</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="input-activity">Activity Level (Rozana ka kaam-kaaj)</label>
+                        <select id="input-activity">
+                            <option value="sedentary">Sedentary (Boht kam chalna phirna)</option>
+                            <option value="lightly-active" selected>Lightly Active (Ghar ke kaam / Halka chalna)</option>
+                            <option value="moderately-active">Moderately Active (Rozana exercise / Kafi active)</option>
+                            <option value="very-active">Very Active (Bhaari kaam ya mushkil exercise)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="onboarding-footer">
+                    <button id="btn-back-step1" class="btn-secondary"><i data-lucide="arrow-left"></i> Wapas</button>
+                    <button id="btn-goto-step3" class="btn-primary">Aagay Barhein <i data-lucide="arrow-right"></i></button>
+                </div>
+            </div>
+
+            <!-- Step 3: Skin type and Submit -->
+            <div class="onboarding-step hidden" id="step-3-content">
+                <h2>Skin Type (Jild ki Khasusiyat)</h2>
+                <p class="subtitle">Apni skin ki type select karein taake hum pani aur khorak ki behtareen recommendations de sakein</p>
+
+                <div class="skin-selector">
+                    <div class="skin-card active" data-skin="dry">
+                        <div class="skin-icon"><i data-lucide="droplet-off"></i></div>
+                        <h3>Dry (Khushk)</h3>
+                        <p>Khushki, khinchao, aur extra hydration ki zaroorat.</p>
+                    </div>
+                    <div class="skin-card" data-skin="oily">
+                        <div class="skin-icon"><i data-lucide="sparkles"></i></div>
+                        <h3>Oily (Chepchi/Rough)</h3>
+                        <p>Masaam khulay, extra oil aur acne ka khadsha.</p>
+                    </div>
+                    <div class="skin-card" data-skin="sensitive">
+                        <div class="skin-icon"><i data-lucide="shield-alert"></i></div>
+                        <h3>Sensitive (Hasaas)</h3>
+                        <p>Jaldi surkhi, jalan, ya allergy ka khadsha.</p>
+                    </div>
+                    <div class="skin-card" data-skin="normal">
+                        <div class="skin-icon"><i data-lucide="smile"></i></div>
+                        <h3>Normal (Mautadil)</h3>
+                        <p>Balanced, na khushk na oily, bilkul theek.</p>
+                    </div>
+                </div>
+
+                <div class="onboarding-footer">
+                    <button id="btn-back-step2" class="btn-secondary"><i data-lucide="arrow-left"></i> Wapas</button>
+                    <button id="btn-submit-onboarding" class="btn-primary btn-success">Result Dekhein <i data-lucide="check"></i></button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DASHBOARD (Initially Hidden) -->
+        <main id="dashboard-section" class="dashboard-grid hidden">
+            <!-- Left Side: Results & Recommendations -->
+            <div class="dashboard-col left-col">
+                <!-- Profile & Goal Summary Card -->
+                <div class="glass-panel card profile-summary-card">
+                    <div class="profile-header">
+                        <div class="avatar" id="avatar-display">F</div>
+                        <div>
+                            <h3 id="user-greeting">Sania's Plan</h3>
+                            <p id="user-skin-type" class="badge">Dry Skin</p>
+                        </div>
+                    </div>
+
+                    <div class="weight-progress-box">
+                        <div class="weight-labels">
+                            <span>Current: <strong id="val-current-w">75kg</strong></span>
+                            <span>Target: <strong id="val-target-w">60kg</strong></span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="weight-progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <p class="progress-subtitle" id="weight-loss-total-needed">Hadaf tak pohnchnay ke liye 15kg wazan kam karna hoga.</p>
+                    </div>
+
+                    <div class="metrics-grid">
+                        <div class="metric-item">
+                            <span class="metric-label">TDEE (Daily Energy)</span>
+                            <span class="metric-value" id="val-tdee">2,050 kcal</span>
+                        </div>
+                        <div class="metric-item highlight">
+                            <span class="metric-label">Daily Calorie Target</span>
+                            <span class="metric-value" id="val-target-calories">1,550 kcal</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Estimated Duration</span>
+                            <span class="metric-value" id="val-duration">8.3 Months</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Routine Calorie Breakdown Card -->
+                <div class="glass-panel card routine-analysis-card">
+                    <div class="card-header">
+                        <div class="icon-circle"><i data-lucide="utensils-crossed"></i></div>
+                        <h3>Aapki Purani Routine ka Calorie Analysis</h3>
+                    </div>
+                    <p class="section-desc">Jo routine aapne onboarding me btai thi, uska calorie analysis ye hai:</p>
+                    <div id="routine-calories-list" class="calories-list">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                    <div class="total-bar">
+                        <span>Total Rozana ki Calories:</span>
+                        <strong id="val-current-routine-total">2,300 kcal</strong>
+                    </div>
+                    <div class="alert-box" id="routine-analysis-alert">
+                        <!-- Calculated message e.g. "Aap target se 750 calories zyada kha rahi hain." -->
+                    </div>
+                </div>
+
+                <!-- Customized Pakistani Diet Plan Options -->
+                <div class="glass-panel card diet-plan-card">
+                    <div class="card-header">
+                        <div class="icon-circle"><i data-lucide="clipboard-list"></i></div>
+                        <h3>Pakistani Healthy Diet Options</h3>
+                    </div>
+                    <p class="section-desc">Target weight tak pohnchnay ke liye healthy Pakistani khano ke options:</p>
+                    
+                    <div class="accordion">
+                        <!-- Breakfast Option -->
+                        <div class="accordion-item">
+                            <div class="accordion-header">
+                                <span><i data-lucide="coffee"></i> Breakfast (Nashta) Options</span>
+                                <i data-lucide="chevron-down" class="acc-chevron"></i>
+                            </div>
+                            <div class="accordion-content" id="diet-breakfast-options">
+                                <!-- Dynamic -->
+                            </div>
+                        </div>
+
+                        <!-- Lunch Option -->
+                        <div class="accordion-item">
+                            <div class="accordion-header">
+                                <span><i data-lucide="sun"></i> Lunch (Dopehr ka Khana) Options</span>
+                                <i data-lucide="chevron-down" class="acc-chevron"></i>
+                            </div>
+                            <div class="accordion-content" id="diet-lunch-options">
+                                <!-- Dynamic -->
+                            </div>
+                        </div>
+
+                        <!-- Dinner Option -->
+                        <div class="accordion-item">
+                            <div class="accordion-header">
+                                <span><i data-lucide="moon"></i> Dinner (Raat ka Khana) Options</span>
+                                <i data-lucide="chevron-down" class="acc-chevron"></i>
+                            </div>
+                            <div class="accordion-content" id="diet-dinner-options">
+                                <!-- Dynamic -->
+                            </div>
+                        </div>
+
+                        <!-- Skin Hydration Option -->
+                        <div class="accordion-item active">
+                            <div class="accordion-header">
+                                <span><i data-lucide="droplet"></i> Skin Care & Water Plan</span>
+                                <i data-lucide="chevron-down" class="acc-chevron"></i>
+                            </div>
+                            <div class="accordion-content" id="diet-skin-hydration">
+                                <!-- Dynamic -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Daily Logger, Photo Scanner, & Progress -->
+            <div class="dashboard-col right-col">
+                <!-- Daily Logging & Tracker Panel -->
+                <div class="glass-panel card tracking-panel">
+                    <div class="panel-header">
+                        <div class="tab-buttons">
+                            <button class="tab-btn active" data-tab="log-food"><i data-lucide="plus-circle"></i> Log Food</button>
+                            <button class="tab-btn" data-tab="scanner"><i data-lucide="camera"></i> AI Food Scanner</button>
+                        </div>
+                    </div>
+
+                    <!-- Log Food Tab Content -->
+                    <div class="tab-content" id="tab-log-food">
+                        <h3>Log What You Ate Today (Aj Kya Khaya?)</h3>
+                        <p class="subtitle">Neeche diye gaye Pakistani foods me se choose karein ya custom add karein</p>
+
+                        <div class="food-search-box">
+                            <div class="search-input-wrapper">
+                                <i data-lucide="search" class="search-icon"></i>
+                                <input type="text" id="food-search-input" placeholder="Biryani, Roti, Salan, Chai search karein...">
+                            </div>
+                            <div id="food-search-results" class="search-results hidden">
+                                <!-- Dynamic results -->
+                            </div>
+                        </div>
+
+                        <div class="or-divider"><span>Ya Direct Custom Item Likhein</span></div>
+
+                        <form id="custom-food-form" class="custom-food-row">
+                            <input type="text" id="custom-food-name" placeholder="Item Name (e.g. Samosa)" required>
+                            <input type="number" id="custom-food-calories" placeholder="Calories (kcal)" required>
+                            <button type="submit" class="btn-primary btn-icon-only"><i data-lucide="plus"></i></button>
+                        </form>
+
+                        <div class="todays-food-list-section">
+                            <h4>Aj ke Khaye huay Items:</h4>
+                            <ul id="todays-food-list" class="logged-items-list">
+                                <!-- Dynamic -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Photo Calorie Scanner Tab Content -->
+                    <div class="tab-content hidden" id="tab-scanner">
+                        <h3>AI Calorie Scanner (Live Gemini AI)</h3>
+                        <p class="subtitle">Apne lunch, dinner ya breakfast ki picture upload karein or AI calorie analysis dekhein.</p>
+
+                        <!-- Gemini API Key Input -->
+                        <div class="api-key-container glass-panel" style="padding: 1rem; margin-bottom: 1.25rem; border-color: rgba(14, 165, 233, 0.15); background: rgba(14, 165, 233, 0.02);">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="input-api-key" style="display:flex; justify-content:space-between; align-items:center; font-size: 0.85rem;">
+                                    <span>Google Gemini API Key (Live AI Enable Karein)</span>
+                                    <a href="https://aistudio.google.com/" target="_blank" style="color:var(--accent-blue); font-size:0.75rem; text-decoration:none; display: inline-flex; align-items: center; gap: 2px;">Get Free Key <i data-lucide="external-link" style="width:12px; height:12px;"></i></a>
+                                </label>
+                                <div style="display:flex; gap:0.5rem; margin-top:0.35rem;">
+                                    <input type="password" id="input-api-key" placeholder="Enter AI Studio API Key..." style="flex-grow:1; padding:0.5rem 0.75rem; font-size:0.85rem;">
+                                    <button type="button" id="btn-save-key" class="btn-primary btn-blue btn-small" style="padding: 0.5rem 1rem;">Save Key</button>
+                                </div>
+                                <p id="api-key-status" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.4rem;"><i data-lucide="help-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right: 2px;"></i> API key enter kar ke save karein taake actual AI image scanning enable ho sakay.</p>
+                            </div>
+                        </div>
+
+                        <!-- Preset Images for Demo -->
+                        <div class="demo-pics-section">
+                            <p class="tiny-title">Quick Demo ke liye standard pictures select karein:</p>
+                            <div class="demo-pics-grid">
+                                <button type="button" class="demo-pic-btn" data-food-preset="biryani">
+                                    <div class="demo-pic-thumb thumb-biryani"></div>
+                                    <span>Biryani Plate</span>
+                                </button>
+                                <button type="button" class="demo-pic-btn" data-food-preset="roti-korma">
+                                    <div class="demo-pic-thumb thumb-korma"></div>
+                                    <span>Roti & Korma</span>
+                                </button>
+                                <button type="button" class="demo-pic-btn" data-food-preset="nashta">
+                                    <div class="demo-pic-thumb thumb-nashta"></div>
+                                    <span>Nashta (Egg & Paratha)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="or-divider"><span>Ya File Upload Karein</span></div>
+
+                        <!-- Image Upload Area -->
+                        <div class="image-upload-area" id="image-dropzone">
+                            <input type="file" id="image-upload-input" accept="image/*" class="hidden">
+                            <div class="upload-placeholder" id="upload-placeholder-content">
+                                <i data-lucide="image-plus" class="upload-icon"></i>
+                                <p>Drag & Drop picture here or <strong>Browse</strong></p>
+                                <span class="subtext">Supports JPG, PNG (Breakfast, Lunch, or Dinner)</span>
+                            </div>
+                            <div class="scanner-preview-container hidden" id="scanner-preview-container">
+                                <img id="scanner-img-preview" src="" alt="Food Preview">
+                                <div class="scanner-laser" id="scanner-laser"></div>
+                                <div class="scanning-overlay" id="scanning-overlay">
+                                    <div class="spinner"></div>
+                                    <p>AI Scanning Food & Portion Sizes...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Scan Action -->
+                        <div class="scanner-actions">
+                            <button id="btn-scan-image" class="btn-primary full-width" disabled>
+                                <i data-lucide="scan"></i> Start AI Scan
+                            </button>
+                        </div>
+
+                        <!-- Scanning Result Info -->
+                        <div id="scanner-result" class="glass-panel scanner-result-panel hidden">
+                            <h4 class="scan-result-title"><i data-lucide="check-circle2"></i> AI Detection Results</h4>
+                            <div class="scan-detected-dish">
+                                <span class="detected-label">Detected Dish:</span>
+                                <strong id="scan-dish-name">Chicken Biryani (Plate)</strong>
+                            </div>
+                            <div class="scan-breakdown">
+                                <h5>Detected Components & Portion Size:</h5>
+                                <ul id="scan-components-list">
+                                    <!-- Dynamic breakdown -->
+                                </ul>
+                            </div>
+                            <div class="scan-total">
+                                <span>Estimated Calories:</span>
+                                <strong id="scan-total-calories">550 kcal</strong>
+                            </div>
+                            <button id="btn-add-scanned-to-log" class="btn-secondary btn-small full-width" style="margin-top: 1rem;">
+                                <i data-lucide="plus"></i> Add to Today's Food Log
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Water Tracker Panel -->
+                <div class="glass-panel card water-panel">
+                    <div class="card-header">
+                        <div class="icon-circle"><i data-lucide="droplet" class="blue-icon"></i></div>
+                        <h3>Daily Water Intake (Pani ka Tracker)</h3>
+                    </div>
+                    <div class="water-tracker-content">
+                        <div class="water-visual-container">
+                            <div class="water-glass">
+                                <div class="water-level" id="water-level-visual" style="height: 0%;">
+                                    <div class="water-wave"></div>
+                                </div>
+                            </div>
+                            <div class="water-stats">
+                                <span class="water-title">Today's Hydration:</span>
+                                <strong class="water-value"><span id="val-water-drunk">0</span> / <span id="val-water-target">10</span> Glasses</strong>
+                                <p id="water-skin-status-msg" class="water-status-tip">Apni dry skin ki behtri ke liye pani peena zaroori hy!</p>
+                            </div>
+                        </div>
+                        <div class="water-buttons">
+                            <button id="btn-add-water" class="btn-primary btn-blue">
+                                <i data-lucide="plus"></i> Add 1 Glass (250ml)
+                            </button>
+                            <button id="btn-remove-water" class="btn-secondary btn-small">
+                                <i data-lucide="minus"></i> Remove Glass
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts & Progress Card -->
+                <div class="glass-panel card charts-card">
+                    <div class="card-header">
+                        <div class="icon-circle"><i data-lucide="trending-up"></i></div>
+                        <h3>Daily & Weekly Progress Charts</h3>
+                    </div>
+                    
+                    <div class="chart-selection">
+                        <button class="chart-tab-btn active" data-chart="today">Calorie Balance (Today)</button>
+                        <button class="chart-tab-btn" data-chart="week">Weekly Progress Forecast</button>
+                    </div>
+
+                    <div class="chart-wrapper">
+                        <!-- Daily Calorie Progress Chart Container -->
+                        <div id="chart-today-container" class="chart-canvas-container">
+                            <canvas id="todayCalorieChart"></canvas>
+                        </div>
+                        <!-- Weekly Calorie Progress Chart Container -->
+                        <div id="chart-week-container" class="chart-canvas-container hidden">
+                            <canvas id="weeklyCalorieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Weekly forecast summary information -->
+                    <div class="weekly-summary-box">
+                        <h4>Haftevar Karkardagi (Weekly Forecast)</h4>
+                        <p id="weekly-forecast-text">Calorie target ko follow karne se aap is hafte taqreeban <strong>0.45 kg</strong> weight kam karein ge!</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Script imports -->
+    <script src="app.js"></script>
+</body>
+</html>

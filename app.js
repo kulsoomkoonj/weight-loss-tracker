@@ -296,7 +296,7 @@ function setupEventListeners() {
 
     // Reset App
     elements.resetAppBtn.addEventListener("click", () => {
-        if (confirm("Kya aap apna saara data reset kar ke dubara onboarding shuru karna chahte hain?")) {
+        if (confirm("Are you sure you want to reset all your data and start the onboarding over?")) {
             localStorage.clear();
             state.profile = null;
             state.todayLog = { date: "", food: [], water: 0 };
@@ -321,7 +321,7 @@ function setupEventListeners() {
     elements.btnGotoStep2.addEventListener("click", () => {
         // Validation
         if (!elements.inputAge.value || !elements.inputHeight.value || !elements.inputWeight.value || !elements.inputTargetWeight.value) {
-            alert("Meharbani farma kar tamam khana-puri (inputs) mukamal karein.");
+            alert("Please fill out all parameter fields to continue.");
             return;
         }
         showOnboardingStep(2);
@@ -330,7 +330,7 @@ function setupEventListeners() {
     // Onboarding Step 2 -> Step 3
     elements.btnGotoStep3.addEventListener("click", () => {
         if (!elements.inputRoutineBreakfast.value || !elements.inputRoutineLunch.value || !elements.inputRoutineDinner.value) {
-            alert("Meharbani farma kar apna breakfast, lunch aur dinner routine likhein.");
+            alert("Please write down your breakfast, lunch, and dinner routine.");
             return;
         }
         showOnboardingStep(3);
@@ -411,12 +411,12 @@ function setupEventListeners() {
             localStorage.setItem("sehat_gemini_api_key", key);
             state.geminiApiKey = key;
             updateApiKeyUI(true);
-            alert("API Key save ho chuki hy! Ab aap real AI photo scanning use kar sakti hain.");
+            alert("API Key saved successfully! Live AI photo scanning is now active.");
         } else {
             localStorage.removeItem("sehat_gemini_api_key");
             state.geminiApiKey = "";
             updateApiKeyUI(false);
-            alert("API Key remove kar di gayi hy. Scanner demo mode me chale ga.");
+            alert("API Key removed. Scanner will run in demo mode.");
         }
     });
 
@@ -575,7 +575,7 @@ function submitOnboarding() {
 
     // Validations
     if (isNaN(age) || isNaN(height) || isNaN(weight) || isNaN(targetWeight)) {
-        alert("Saaf maloomat faraham karein.");
+        alert("Please enter valid details.");
         return;
     }
 
@@ -743,8 +743,8 @@ function renderDashboard() {
     
     // Greeting & profile card elements
     elements.avatarDisplay.innerText = p.gender === "female" ? "F" : "M";
-    elements.userGreeting.innerText = `${p.gender === "female" ? "Khaatoon" : "Sahib"}'s Diet Plan`;
-    elements.userSkinType.innerText = `${capitalizeFirst(p.skinType)} Skin (Jild)`;
+    elements.userGreeting.innerText = `Personalized Diet Plan`;
+    elements.userSkinType.innerText = `${capitalizeFirst(p.skinType)} Skin`;
     
     // Set skin indicator icon color depending on skin type selection
     if (p.skinType === "dry") {
@@ -764,14 +764,14 @@ function renderDashboard() {
         // Weight loss
         const weightProgressPercent = Math.min(100, Math.max(10, Math.round(((p.weight - p.weight) / weightToLose) * 100))); // Just layout styling
         elements.weightProgressFill.style.width = `45%`; // Default display placeholder progress
-        elements.weightLossTotalNeeded.innerText = `Hadaf tak pohnchnay ke liye ${weightToLose} kg wazan kam karna hoga.`;
+        elements.weightLossTotalNeeded.innerText = `You need to lose ${weightToLose} kg to reach your target weight.`;
     } else if (weightToLose < 0) {
         // Weight gain
         elements.weightProgressFill.style.width = `45%`;
-        elements.weightLossTotalNeeded.innerText = `Target wazan hasil karne ke liye ${Math.abs(weightToLose)} kg gain karna hoga.`;
+        elements.weightLossTotalNeeded.innerText = `You need to gain ${Math.abs(weightToLose)} kg to reach your target weight.`;
     } else {
         elements.weightProgressFill.style.width = `100%`;
-        elements.weightLossTotalNeeded.innerText = `Aap apne target wazan par pohnch chuke hain! Boht aala!`;
+        elements.weightLossTotalNeeded.innerText = `You have reached your targeted weight! Great job!`;
     }
 
     elements.valTdee.innerText = `${formatNumber(p.tdee)} kcal`;
@@ -807,13 +807,13 @@ function renderDashboard() {
     const alertBox = elements.routineAnalysisAlert;
     if (difference > 0) {
         alertBox.className = "alert-box danger";
-        alertBox.innerHTML = `<i data-lucide="alert-triangle"></i> Aap apni purani routine me target calories se <strong>${difference} kcal</strong> zyada kha rahi hain. Wazan kam karne ke liye isay control karna zaroori hai.`;
+        alertBox.innerHTML = `<i data-lucide="alert-triangle"></i> You are consuming <strong>${difference} kcal</strong> above your daily target in your current routine. Consider adjusting your portions to lose weight.`;
     } else if (difference < 0) {
         alertBox.className = "alert-box success";
-        alertBox.innerHTML = `<i data-lucide="check-circle2"></i> Aapka purana routine limit ke andar hai. Weight loss targeted timeline me asani se achieve ho sakay ga!`;
+        alertBox.innerHTML = `<i data-lucide="check-circle-2"></i> Your current routine is within your daily calorie limit. You are on track to achieve your goal!`;
     } else {
         alertBox.className = "alert-box success";
-        alertBox.innerHTML = `<i data-lucide="check-circle2"></i> Aapka purana khana target calories ke bilkul barabar hai!`;
+        alertBox.innerHTML = `<i data-lucide="check-circle-2"></i> Your current intake matches your daily target perfectly!`;
     }
 
     // Generate Dynamic Pakistani Diet Plan recommendations
@@ -823,16 +823,16 @@ function renderDashboard() {
     let waterTargetGlasses = 8;
     if (p.skinType === "dry") {
         waterTargetGlasses = 12;
-        elements.waterSkinStatusMsg.innerText = "Dry skin ke liye extra moisture aur 12 glass pani zaroori hai! Snacks me 5 badam zaroor khaen.";
+        elements.waterSkinStatusMsg.innerText = "Dry skin requires extra moisture. Target 12 glasses of water daily. Eat 5 almonds in your daily snacks for healthy fats.";
     } else if (p.skinType === "oily") {
         waterTargetGlasses = 8;
-        elements.waterSkinStatusMsg.innerText = "8 glass pani maintain rakhain. Chepchi jild (acne) se bachnay ke liye oil aur pakoray kam khaen.";
+        elements.waterSkinStatusMsg.innerText = "Target 8 glasses of water. Avoid deep-fried foods (samosas, pakoras, oily parathas) to prevent breakouts.";
     } else if (p.skinType === "sensitive") {
         waterTargetGlasses = 10;
-        elements.waterSkinStatusMsg.innerText = "Hydration level 10 glasses rakhain. Cucumber salad aur antixodiants sensitive skin ko glow dete hain.";
+        elements.waterSkinStatusMsg.innerText = "Target 10 glasses of water. Include cucumbers and green tea in your daily routine to soothe sensitive skin.";
     } else {
         waterTargetGlasses = 8;
-        elements.waterSkinStatusMsg.innerText = "8 glass pani health aur natural skin texture barkrar rakhnay ke liye munasib hy.";
+        elements.waterSkinStatusMsg.innerText = "Target 8 glasses of water to maintain healthy skin elasticity and natural texture.";
     }
 
     elements.valWaterTarget.innerText = waterTargetGlasses;
@@ -864,7 +864,7 @@ function generateDietRecommendations(targetKcal, skinType) {
     elements.dietBreakfastOptions.innerHTML = `
         <div class="diet-budget-badge">${breakfastBudget} kcal Budget</div>
         <ul class="diet-options-list">
-            <li><strong>Option 1 (Egg & Toast):</strong> 1 Ubla Anda (78 kcal) + 2 slices Bran Bread (120 kcal) + 1 cup Feeka Green Tea (45 kcal). <strong class="text-teal">Total: 243 kcal</strong></li>
+            <li><strong>Option 1 (Egg & Toast):</strong> 1 Boiled Egg (78 kcal) + 2 slices Bran Bread (120 kcal) + 1 cup Unsweetened Green Tea (45 kcal). <strong class="text-teal">Total: 243 kcal</strong></li>
             <li><strong>Option 2 (Healthy Roti):</strong> 1 small Roti (100 kcal) + 1 Egg Omelette cooked in 1 tsp oil with onions/green chillies (140 kcal). <strong class="text-teal">Total: 240 kcal</strong></li>
             <li><strong>Option 3 (Oats):</strong> 1 bowl Oats with skimmed milk and half banana. <strong class="text-teal">Total: ~230 kcal</strong></li>
         </ul>
@@ -874,8 +874,8 @@ function generateDietRecommendations(targetKcal, skinType) {
     elements.dietLunchOptions.innerHTML = `
         <div class="diet-budget-badge">${lunchBudget} kcal Budget</div>
         <ul class="diet-options-list">
-            <li><strong>Option 1 (Daal Chawal):</strong> 1 cup Boiled Basmati Rice (200 kcal) + 1 cup cooked Yellow Daal (160 kcal) + 1 bowl Fresh green Salad with cucumber (30 kcal) + 2 tbsp Raita (30 kcal). <strong class="text-teal">Total: 420 kcal</strong></li>
-            <li><strong>Option 2 (Roti Salan):</strong> 1 medium Wheat Roti (120 kcal) + 1 cup Mixed Vegetable/Bhindi Salan (140 kcal) + Shami Kebab cooked with spray oil (150 kcal). <strong class="text-teal">Total: 410 kcal</strong></li>
+            <li><strong>Option 1 (Daal Chawal):</strong> 1 cup cooked Basmati Rice (200 kcal) + 1 cup cooked Yellow Daal (160 kcal) + 1 bowl Fresh green Salad (30 kcal) + 2 tbsp Raita (30 kcal). <strong class="text-teal">Total: 420 kcal</strong></li>
+            <li><strong>Option 2 (Roti Salan):</strong> 1 medium Wheat Roti (120 kcal) + 1 cup Mixed Vegetable Curry (140 kcal) + Shami Kebab cooked with spray oil (150 kcal). <strong class="text-teal">Total: 410 kcal</strong></li>
             <li><strong>Option 3 (Pulao Special):</strong> 1 plate healthy Chicken Pulao (350 kcal) + Cucumber Salad (30 kcal). <strong class="text-teal">Total: 380 kcal</strong></li>
         </ul>
     `;
@@ -884,9 +884,9 @@ function generateDietRecommendations(targetKcal, skinType) {
     elements.dietDinnerOptions.innerHTML = `
         <div class="diet-budget-badge">${dinnerBudget} kcal Budget</div>
         <ul class="diet-options-list">
-            <li><strong>Option 1 (Light Salan):</strong> 1 small Wheat Roti (100 kcal) + 1 cup Aloo Gobi or Tinda Salan (160 kcal) + Cucumber/Yogurt Raita (30 kcal). <strong class="text-teal">Total: 290 kcal</strong></li>
-            <li><strong>Option 2 (Protein Focus):</strong> 150g Grilled/Steamed Chicken Breast (220 kcal) + 1 cup Steamed Carrots & Broccoli (60 kcal) + Mint Chutney. <strong class="text-teal">Total: 280 kcal</strong></li>
-            <li><strong>Option 3 (Kebab wrap):</strong> 2 Shami Kebabs (300 kcal) wrapped in raw lettuce leaves with tomatoes. <strong class="text-teal">Total: 300 kcal</strong></li>
+            <li><strong>Option 1 (Light Curry):</strong> 1 small Wheat Roti (100 kcal) + 1 cup Potato & Cauliflower Curry (160 kcal) + Cucumber Raita (30 kcal). <strong class="text-teal">Total: 290 kcal</strong></li>
+            <li><strong>Option 2 (Protein Focus):</strong> 150g Grilled/Steamed Chicken Breast (220 kcal) + 1 cup Steamed Vegetables (60 kcal). <strong class="text-teal">Total: 280 kcal</strong></li>
+            <li><strong>Option 3 (Kebab wrap):</strong> 2 Shami Kebabs (300 kcal) wrapped in raw lettuce leaves. <strong class="text-teal">Total: 300 kcal</strong></li>
         </ul>
     `;
 
@@ -894,41 +894,41 @@ function generateDietRecommendations(targetKcal, skinType) {
     let skinTips = "";
     if (skinType === "dry") {
         skinTips = `
-            <p><strong>Khushk Jild (Dry Skin) Care Plan:</strong></p>
+            <p><strong>Dry Skin Care Plan:</strong></p>
             <ul class="diet-options-list">
-                <li>Rozana kam az kam 12 glass (3 liters) pani zaroor pein.</li>
-                <li>Healthy Fats shamil karein: Daily snack me 5 almonds (badam) aur 1 walnut (akhrot) khayein.</li>
-                <li>Dopehr me Salad ke sath 1 chammach Extra Virgin Olive Oil use karein.</li>
-                <li>Avoid extra dry roasted items like roasted chana without water.</li>
+                <li>Drink at least 12 glasses (3 liters) of water daily.</li>
+                <li>Add healthy fats: Eat 5 almonds and 1 walnut as a daily snack.</li>
+                <li>Add 1 teaspoon of Extra Virgin Olive Oil to your lunch salad.</li>
+                <li>Avoid very dry roasted foods (like dry roasted chickpeas) without drinking water.</li>
             </ul>
         `;
     } else if (skinType === "oily") {
         skinTips = `
-            <p><strong>Chepchi Jild (Oily Skin) Care Plan:</strong></p>
+            <p><strong>Oily Skin Care Plan:</strong></p>
             <ul class="diet-options-list">
-                <li>Daily 8 glass pani target poora karein taake toxins release hon.</li>
-                <li>Fried foods (samosa, pakora, oily parathas) se parhez karein, ye acne banatay hain.</li>
-                <li>Snack me 1 cup Green tea or Sabz chai pein bina cheeni ke.</li>
-                <li>Khorak me citrus fruits (orange, lemon water) ka istemal zaroor karein.</li>
+                <li>Complete your 8 glasses water target daily to flush out toxins.</li>
+                <li>Avoid deep-fried items (samosas, pakoras, oily parathas) as they trigger breakouts.</li>
+                <li>Drink 1 cup of unsweetened Green Tea in the afternoon.</li>
+                <li>Incorporate citrus fruits (oranges, lemon water) in your daily plan.</li>
             </ul>
         `;
     } else if (skinType === "sensitive") {
         skinTips = `
-            <p><strong>Hasaas Jild (Sensitive Skin) Care Plan:</strong></p>
+            <p><strong>Sensitive Skin Care Plan:</strong></p>
             <ul class="diet-options-list">
-                <li>Daily hydration minimum 10 glasses rakhein.</li>
-                <li>Boht zyada spicy/masalah-daar Pakistani khano (like nihari, karahi) se parhez karein.</li>
-                <li>Antioxidants zaroor len: Cucumber (Kheera) salad khorak me shamil karein.</li>
-                <li>Green tea me thora sa Honey shamil kar ke peena skin ke liye faida-mand hy.</li>
+                <li>Maintain a daily hydration level of 10 glasses.</li>
+                <li>Avoid highly spiced Pakistani curries (like Nihari, Mutton Karahi).</li>
+                <li>Include antioxidants: Add a bowl of fresh cucumber salad to your meals.</li>
+                <li>A cup of green tea with a teaspoon of honey works wonders for sensitive skin.</li>
             </ul>
         `;
     } else {
         skinTips = `
             <p><strong>Normal Skin Care Plan:</strong></p>
             <ul class="diet-options-list">
-                <li>Daily 8 glasses pani maintain rakhain.</li>
-                <li>Balanced diet len jisme carbohydrates, protein aur fats munasib hon.</li>
-                <li>Fresh season fruits (like apple or banana) daily snack me shamil karein.</li>
+                <li>Maintain 8 glasses of water intake daily.</li>
+                <li>Eat a balanced diet with proper amounts of carbs, proteins, and fats.</li>
+                <li>Add fresh seasonal fruits (such as apple or banana) to your daily snacks.</li>
             </ul>
         `;
     }
@@ -953,7 +953,7 @@ function handleFoodSearch() {
     );
 
     if (filtered.length === 0) {
-        elements.foodSearchResults.innerHTML = `<div class="search-item text-muted">Koi matching Pakistani food nahi mila.</div>`;
+        elements.foodSearchResults.innerHTML = `<div class="search-item text-muted">No matching Pakistani food found.</div>`;
     } else {
         elements.foodSearchResults.innerHTML = "";
         filtered.slice(0, 5).forEach(item => {
@@ -999,7 +999,7 @@ function deleteFoodItem(id) {
 function renderLoggedFoods() {
     elements.todaysFoodList.innerHTML = "";
     if (state.todayLog.food.length === 0) {
-        elements.todaysFoodList.innerHTML = `<li class="logged-item text-muted text-center" style="display:block; text-align:center;">Aj koi khana log nahi kiya gaya.</li>`;
+        elements.todaysFoodList.innerHTML = `<li class="logged-item text-muted text-center" style="display:block; text-align:center;">No food items logged for today.</li>`;
         return;
     }
 
@@ -1261,7 +1261,7 @@ function updateApiKeyUI(saved) {
         elements.apiKeyStatus.innerHTML = `<i data-lucide="check-circle-2" style="width:12px; height:12px; display:inline-block; vertical-align:middle; color:var(--accent-emerald); margin-right: 2px;"></i> API Key saved! Live AI scanning is active.`;
         elements.apiKeyStatus.style.color = "var(--accent-emerald)";
     } else {
-        elements.apiKeyStatus.innerHTML = `<i data-lucide="help-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right: 2px;"></i> API key enter kar ke save karein taake actual AI image scanning enable ho sakay.`;
+        elements.apiKeyStatus.innerHTML = `<i data-lucide="help-circle" style="width:12px; height:12px; display:inline-block; vertical-align:middle; margin-right: 2px;"></i> Enter your API key and click save to enable live AI photo scanning.`;
         elements.apiKeyStatus.style.color = "var(--text-muted)";
     }
     lucide.createIcons();
@@ -1432,13 +1432,13 @@ function updateWeeklySummaryText(eatenKcal, targetKcal) {
         // Weight loss forecasted
         // 7700 calories deficit ~= 1kg weight loss
         const weeklyWeightLossKg = Math.round(((averageDeficit * 7) / 7700) * 100) / 100;
-        forecastBox.innerHTML = `Pichle hafte ki average routine ke mutabiq aapne target calories maintain kiye hain. Is hafte aapka wazan mazeed taqreeban <strong class="text-emerald">${weeklyWeightLossKg} kg</strong> kam hoga!`;
+        forecastBox.innerHTML = `Based on your daily average calorie intake, you are maintaining a healthy calorie deficit. You are expected to lose around <strong class="text-emerald">${weeklyWeightLossKg} kg</strong> this week!`;
     } else if (averageDeficit < 0) {
         // Calorie surplus forecasted
         const weeklyWeightGainKg = Math.round(((Math.abs(averageDeficit) * 7) / 7700) * 100) / 100;
-        forecastBox.innerHTML = `Pichle hafte ki calorie budget average limit se upar rahi hy. Agar yehi trend rha to aap is hafte taqreeban <strong class="text-rose">${weeklyWeightGainKg} kg</strong> gain kar sakti hain. Khorak par control karein.`;
+        forecastBox.innerHTML = `Your average calorie intake is above your target budget. If this trend continues, you may gain approximately <strong class="text-rose">${weeklyWeightGainKg} kg</strong> this week. Please try to reduce portion sizes.`;
     } else {
-        forecastBox.innerHTML = `Aapki calorie intake tdee ke bilkul barabar hy. Aapka wazan isi level par maintain rahay ga.`;
+        forecastBox.innerHTML = `Your calorie intake matches your daily energy expenditure. Your weight will remain stable at this level.`;
     }
 }
 

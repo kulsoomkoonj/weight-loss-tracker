@@ -1,0 +1,16 @@
+{
+  "name": "sehat-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client-side weight-loss and calorie tracker with a Gemini food scanner.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "jsdom": "29.1.1",
+    "vitest": "4.1.12"
+  }
+}

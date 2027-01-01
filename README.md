@@ -18,14 +18,14 @@ This project is a static single-page app: HTML, CSS, and vanilla JavaScript, wit
 | Layer | Choice |
 | --- | --- |
 | Markup and logic | HTML5, CSS3, vanilla JavaScript (ES6) |
-| Charts | [Chart.js](https://www.chartjs.org/) via CDN |
-| Icons | [Lucide](https://lucide.dev/) 1.96.0 via CDN |
+| Charts | [Chart.js](https://www.chartjs.org/) 4.6.4 via CDN, pinned with SRI |
+| Icons | [Lucide](https://lucide.dev/) 1.96.0 via CDN, pinned with SRI |
 | AI (optional) | Google Gemini 1.5 Flash API, called from the browser |
-| Persistence | Browser `localStorage` |
+| Persistence | Browser `localStorage` for app data; `sessionStorage` for the Gemini API key |
 
 ## Run locally
 
-No packages to install.
+The app itself has no build step. Tests use Node.js.
 
 1. Clone the repository:
 
@@ -44,7 +44,14 @@ No packages to install.
 
 3. Complete onboarding to reach the dashboard. Theme, profile, food log, water intake, and history stay in `localStorage` across refreshes.
 
-4. Optional live scanning: open the **AI Food Scanner** tab, paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/), and click **Save Key**. Upload a food photo to request a live analysis. Leave the key blank to use demo scanning.
+4. Optional live scanning: open the **AI Food Scanner** tab, paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/), and click **Save Key**. Upload a food photo to request a live analysis. Leave the key blank to use demo scanning. The key is kept in `sessionStorage` for the current tab.
+
+5. Run the XSS rendering test:
+
+   ```bash
+   npm install
+   npm test
+   ```
 
 ## Deploy to GitHub Pages
 
@@ -64,12 +71,14 @@ Relative paths (`styles.css`, `app.js`) work on that project URL. No extra build
 
 The Gemini API key is supplied by the user and handled entirely in the browser.
 
-- **Storage.** Clicking **Save Key** writes the key to `localStorage` under `sehat_gemini_api_key`. The app reads it back on load and keeps it in memory for the session. Saving an empty field removes the stored key. **Reset Data** calls `localStorage.clear()`, which also deletes the key.
+- **Storage.** Clicking **Save Key** writes the key to `sessionStorage` under `sehat_gemini_api_key`. The app reads it back on load and keeps it in memory for the tab. On first load, any existing `localStorage` key is copied into `sessionStorage` and then removed from `localStorage`. Saving an empty field removes the stored key. **Reset Data** clears app `localStorage` and the session key.
 - **Use.** Live scans send the key from the browser to Google’s Generative Language API (`generativelanguage.googleapis.com`) as a query parameter, along with the uploaded image. This repository has no backend, so the key is never sent to a server operated by this project.
-- **Limits of this model.** `localStorage` is not encrypted. Anyone with access to the browser profile, and any script that can run on the page, can read the key. Because the request is made client-side, the key is also visible in the browser’s network traffic. Use a restricted key, avoid shared computers, and do not commit a key to this repository.
+- **Limits of this model.** `sessionStorage` is not encrypted and lasts only for the current tab. Anyone with access to the open tab, and any script that can run on the page, can read the key. Because the request is made client-side, the key is also visible in the browser’s network traffic. Use a restricted key, avoid shared computers, and do not commit a key to this repository.
+- **User content.** Logged food names and scanner result text are rendered with `textContent` and DOM APIs so markup in a food name is shown as text.
+- **CDN scripts.** Chart.js and Lucide are loaded from pinned versions with Subresource Integrity hashes.
 - **Demo mode.** If no key is saved, photo analysis uses local preset results and does not call Gemini.
 
-Profile data, food logs, water intake, and theme preference are stored in the same browser `localStorage` and are not uploaded by this app.
+Profile data, food logs, water intake, and theme preference are stored in browser `localStorage` and are not uploaded by this app.
 
 ## License
 

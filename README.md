@@ -10,7 +10,9 @@ This project is a static single-page app: HTML, CSS, and vanilla JavaScript, wit
 - **Pakistani meal parser.** Matches typed routine meals (for example paratha, chai, biryani) against a built-in food database and estimates current daily intake.
 - **Meal and hydration guidance.** Suggests portion-controlled breakfast, lunch, and dinner options, plus water targets based on skin type.
 - **Daily logging.** Search the food list or add custom items, track glasses of water, and persist the day’s log in the browser.
-- **Progress charts.** Shows today’s calorie balance and a weekly trend with Chart.js.
+- **Progress charts.** Shows today’s calorie balance and a weekly trend with Chart.js. Weekly forecasts use real logged days only and start from an empty history after onboarding.
+- **Local day tracking.** Daily logs roll over at local midnight rather than UTC.
+- **Nutrition disclaimer.** Calorie and meal estimates are general information, not medical advice.
 - **Optional AI food scanner.** With a user-supplied Gemini API key, analyzes an uploaded food photo for dish name, components, and estimated calories. Without a key, the scanner runs in offline demo mode.
 
 ## Stack
@@ -20,12 +22,12 @@ This project is a static single-page app: HTML, CSS, and vanilla JavaScript, wit
 | Markup and logic | HTML5, CSS3, vanilla JavaScript (ES6) |
 | Charts | [Chart.js](https://www.chartjs.org/) via CDN |
 | Icons | [Lucide](https://lucide.dev/) 1.96.0 via CDN |
-| AI (optional) | Google Gemini 1.5 Flash API, called from the browser |
+| AI (optional) | Google Gemini 3.8 Flash API, called from the browser |
 | Persistence | Browser `localStorage` |
 
 ## Run locally
 
-No packages to install.
+The app itself has no build step. Tests use Node.js.
 
 1. Clone the repository:
 
@@ -44,7 +46,14 @@ No packages to install.
 
 3. Complete onboarding to reach the dashboard. Theme, profile, food log, water intake, and history stay in `localStorage` across refreshes.
 
-4. Optional live scanning: open the **AI Food Scanner** tab, paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/), and click **Save Key**. Upload a food photo to request a live analysis. Leave the key blank to use demo scanning.
+4. Optional live scanning: open the **AI Food Scanner** tab, paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/), and click **Save Key**. Upload a food photo to request a live analysis. Leave the key blank to use demo scanning. Live requests use `gemini-3.8-flash` by default. Override the model in the browser with `window.SEHAT_GEMINI_MODEL = "your-model-id"` before scanning.
+
+5. Run the date and weekly-summary tests:
+
+   ```bash
+   npm install
+   npm test
+   ```
 
 ## Deploy to GitHub Pages
 

@@ -252,12 +252,13 @@ function init() {
             saveTodayLog();
         }
 
-        // Initialize Weekly History Logs
+        // Initialize Weekly History Logs from real archived days only
         if (cachedHistory) {
-            state.weeklyHistory = JSON.parse(cachedHistory);
+            state.weeklyHistory = SehatSummary.getRealHistory(JSON.parse(cachedHistory));
+            localStorage.setItem("sehat_history", JSON.stringify(state.weeklyHistory));
         } else {
-            // Populate mock past 6 days history based on calorie target to look pretty
-            generateMockHistory(state.profile.targetCalories);
+            state.weeklyHistory = [];
+            localStorage.setItem("sehat_history", JSON.stringify(state.weeklyHistory));
         }
         
         // Populate Dashboard UI
@@ -651,8 +652,9 @@ function submitOnboarding() {
     };
     saveTodayLog();
 
-    // Generate Weekly History Mock Data based on calories
-    generateMockHistory(state.profile.targetCalories);
+    // Start with an empty history so forecasts use only real logged days
+    state.weeklyHistory = [];
+    localStorage.setItem("sehat_history", JSON.stringify(state.weeklyHistory));
 
     // Hide onboarding and display dashboard
     elements.onboardingSection.classList.add("hidden");
@@ -1063,7 +1065,7 @@ function archivePreviousLog(oldLog) {
     let history = [];
     const cachedHistory = localStorage.getItem("sehat_history");
     if (cachedHistory) {
-        history = JSON.parse(cachedHistory);
+        history = SehatSummary.getRealHistory(JSON.parse(cachedHistory));
     }
     
     // Check if duplicate entry exists for safety, else push
@@ -1076,32 +1078,6 @@ function archivePreviousLog(oldLog) {
         localStorage.setItem("sehat_history", JSON.stringify(history));
         state.weeklyHistory = history;
     }
-}
-
-// Generate Mock history past 6 days to populate weekly progress chart beautifully at start
-function generateMockHistory(targetKcal) {
-    const list = [];
-    const dateOpts = { month: 'short', day: 'numeric' };
-    
-    for (let i = 6; i > 0; i--) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        const dateLabel = d.toLocaleDateString('en-US', dateOpts);
-        
-        // Randomly simulate calories around target (some days higher, some lower)
-        const variance = Math.floor(Math.random() * 400) - 200; // -200 to +200
-        const mockCal = targetKcal + variance;
-        const mockWater = Math.floor(Math.random() * 5) + 6; // 6 to 10 glasses
-
-        list.push({
-            date: dateLabel,
-            caloriesConsumed: mockCal,
-            waterGlasses: mockWater
-        });
-    }
-
-    state.weeklyHistory = list;
-    localStorage.setItem("sehat_history", JSON.stringify(list));
 }
 
 // 12. Food Photo Calorie Scanner simulation
@@ -1143,7 +1119,7 @@ async function simulateScannerAI() {
     if (apiKey && state.uploadedBase64 && !state.selectedScannerPreset) {
         try {
             // Call Gemini API
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+            const response = await fetch(SehatGemini.getGeminiGenerateContentUrl(apiKey), {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
@@ -1175,7 +1151,7 @@ async function simulateScannerAI() {
             }
 
             const data = await response.json();
-            const textResponse = data.candidates[0].content.parts[0].text;
+            const textResponse = SehatGemini.extractGeminiResponseText(data);
             
             // Parse JSON response
             const scanData = JSON.parse(textResponse);
@@ -1340,13 +1316,13 @@ function renderCharts() {
 
     const weeklyCtx = document.getElementById("weeklyCalorieChart").getContext("2d");
     
-    // Prepare history labels (days of week) and values
-    const labels = state.weeklyHistory.map(entry => entry.date);
-    const dataVals = state.weeklyHistory.map(entry => entry.caloriesConsumed);
+    // Prepare history labels (days of week) and values from real logged days
+    const realHistory = SehatSummary.getRealHistory(state.weeklyHistory);
+    const labels = realHistory.map(entry => SehatDates.formatChartDateLabel(entry.date));
+    const dataVals = realHistory.map(entry => entry.caloriesConsumed);
 
     // Append today's dynamic logs into the line chart end to keep it live
-    const dateOpts = { month: 'short', day: 'numeric' };
-    const todayLabel = new Date().toLocaleDateString('en-US', dateOpts);
+    const todayLabel = SehatDates.formatChartDateLabel(new Date());
     labels.push(todayLabel);
     dataVals.push(eatenKcal);
 
@@ -1419,33 +1395,30 @@ function renderCharts() {
 
 function updateWeeklySummaryText(eatenKcal, targetKcal) {
     const forecastBox = elements.weeklyForecastText;
-    const difference = eatenKcal - targetKcal;
-    
-    // Average past 6 days + today calories
-    const totalVals = state.weeklyHistory.map(entry => entry.caloriesConsumed);
-    totalVals.push(eatenKcal);
-    const averageConsumed = Math.round(totalVals.reduce((a,b) => a+b, 0) / totalVals.length);
+    const summary = SehatSummary.computeWeeklySummary({
+        history: state.weeklyHistory,
+        eatenKcal,
+        tdee: state.profile.tdee,
+        targetKcal
+    });
 
-    const averageDeficit = state.profile.tdee - averageConsumed;
-    
-    if (averageDeficit > 0) {
-        // Weight loss forecasted
-        // 7700 calories deficit ~= 1kg weight loss
-        const weeklyWeightLossKg = Math.round(((averageDeficit * 7) / 7700) * 100) / 100;
-        forecastBox.innerHTML = `Based on your daily average calorie intake, you are maintaining a healthy calorie deficit. You are expected to lose around <strong class="text-emerald">${weeklyWeightLossKg} kg</strong> this week!`;
-    } else if (averageDeficit < 0) {
-        // Calorie surplus forecasted
-        const weeklyWeightGainKg = Math.round(((Math.abs(averageDeficit) * 7) / 7700) * 100) / 100;
-        forecastBox.innerHTML = `Your average calorie intake is above your target budget. If this trend continues, you may gain approximately <strong class="text-rose">${weeklyWeightGainKg} kg</strong> this week. Please try to reduce portion sizes.`;
-    } else {
-        forecastBox.innerHTML = `Your calorie intake matches your daily energy expenditure. Your weight will remain stable at this level.`;
+    forecastBox.replaceChildren();
+    if (summary.kind === "loss" || summary.kind === "gain") {
+        const [before, after] = summary.message.split(`${summary.weeklyWeightChangeKg} kg`);
+        forecastBox.append(document.createTextNode(before));
+        const strong = document.createElement("strong");
+        strong.className = summary.kind === "loss" ? "text-emerald" : "text-rose";
+        strong.textContent = `${summary.weeklyWeightChangeKg} kg`;
+        forecastBox.append(strong, document.createTextNode(after || ""));
+        return;
     }
+
+    forecastBox.textContent = summary.message;
 }
 
 // 14. Helper Functions
 function getTodayDateString() {
-    const d = new Date();
-    return d.toISOString().split('T')[0]; // Format: YYYY-MM-DD
+    return SehatDates.getLocalDateString(new Date());
 }
 
 function capitalizeFirst(str) {

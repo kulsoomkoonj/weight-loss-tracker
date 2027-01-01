@@ -269,8 +269,8 @@ function init() {
         elements.resetAppBtn.style.display = "none";
     }
 
-    // Load Gemini API Key if saved
-    const cachedApiKey = localStorage.getItem("sehat_gemini_api_key");
+    // Load Gemini API Key if saved for this tab session
+    const cachedApiKey = SehatApiKeyStorage.migrateAndLoadGeminiApiKey();
     if (cachedApiKey) {
         state.geminiApiKey = cachedApiKey;
         elements.inputApiKey.value = cachedApiKey;
@@ -298,9 +298,13 @@ function setupEventListeners() {
     elements.resetAppBtn.addEventListener("click", () => {
         if (confirm("Are you sure you want to reset all your data and start the onboarding over?")) {
             localStorage.clear();
+            SehatApiKeyStorage.clearGeminiApiKey();
             state.profile = null;
             state.todayLog = { date: "", food: [], water: 0 };
             state.weeklyHistory = [];
+            state.geminiApiKey = "";
+            elements.inputApiKey.value = "";
+            updateApiKeyUI(false);
             
             // Clean DOM inputs
             elements.inputAge.value = 25;
@@ -406,14 +410,12 @@ function setupEventListeners() {
 
     // Save API Key button
     elements.btnSaveKey.addEventListener("click", () => {
-        const key = elements.inputApiKey.value.trim();
+        const key = SehatApiKeyStorage.saveGeminiApiKey(elements.inputApiKey.value);
         if (key) {
-            localStorage.setItem("sehat_gemini_api_key", key);
             state.geminiApiKey = key;
             updateApiKeyUI(true);
-            alert("API Key saved successfully! Live AI photo scanning is now active.");
+            alert("API Key saved for this browser tab. Live AI photo scanning is now active.");
         } else {
-            localStorage.removeItem("sehat_gemini_api_key");
             state.geminiApiKey = "";
             updateApiKeyUI(false);
             alert("API Key removed. Scanner will run in demo mode.");
@@ -784,21 +786,7 @@ function renderDashboard() {
     }
 
     // Populate Current routine calories analysis list
-    elements.routineCaloriesList.innerHTML = "";
-    p.routineBreakdown.forEach(section => {
-        section.items.forEach(item => {
-            const row = document.createElement("div");
-            row.className = "calorie-item-row";
-            row.innerHTML = `
-                <div>
-                    <span class="label-meal">${section.meal}</span>
-                    <span>${item.name} (${item.portion})</span>
-                </div>
-                <strong>${item.calories} kcal</strong>
-            `;
-            elements.routineCaloriesList.appendChild(row);
-        });
-    });
+    SehatRender.renderRoutineBreakdown(elements.routineCaloriesList, p.routineBreakdown);
 
     elements.valCurrentRoutineTotal.innerText = `${formatNumber(p.routineCalories)} kcal`;
 
@@ -953,16 +941,24 @@ function handleFoodSearch() {
     );
 
     if (filtered.length === 0) {
-        elements.foodSearchResults.innerHTML = `<div class="search-item text-muted">No matching Pakistani food found.</div>`;
+        const empty = document.createElement("div");
+        empty.className = "search-item text-muted";
+        empty.textContent = "No matching Pakistani food found.";
+        elements.foodSearchResults.replaceChildren(empty);
     } else {
-        elements.foodSearchResults.innerHTML = "";
+        elements.foodSearchResults.replaceChildren();
         filtered.slice(0, 5).forEach(item => {
             const row = document.createElement("div");
             row.className = "search-item";
-            row.innerHTML = `
-                <span>${item.name} (${item.unit || '1 serving'})</span>
-                <span class="cal-val">+${item.calories} kcal</span>
-            `;
+
+            const nameEl = document.createElement("span");
+            nameEl.textContent = `${item.name} (${item.unit || "1 serving"})`;
+
+            const caloriesEl = document.createElement("span");
+            caloriesEl.className = "cal-val";
+            caloriesEl.textContent = `+${item.calories} kcal`;
+
+            row.append(nameEl, caloriesEl);
             row.addEventListener("click", () => {
                 addFoodItem(item.name, item.calories);
                 elements.foodSearchInput.value = "";
@@ -997,38 +993,9 @@ function deleteFoodItem(id) {
 }
 
 function renderLoggedFoods() {
-    elements.todaysFoodList.innerHTML = "";
-    if (state.todayLog.food.length === 0) {
-        elements.todaysFoodList.innerHTML = `<li class="logged-item text-muted text-center" style="display:block; text-align:center;">No food items logged for today.</li>`;
-        return;
-    }
-
-    state.todayLog.food.forEach(item => {
-        const li = document.createElement("li");
-        li.className = "logged-item";
-        li.innerHTML = `
-            <div class="food-info">
-                <strong>${item.name}</strong>
-                <span style="font-size:0.75rem; color:var(--text-muted);">${item.timestamp}</span>
-            </div>
-            <div style="display:flex; align-items:center;">
-                <span class="item-cal">${item.calories} kcal</span>
-                <button class="btn-remove-item" onclick="event.stopPropagation(); removeFoodCallback('${item.id}')" title="Delete">
-                    <i data-lucide="trash-2" style="width:16px; height:16px;"></i>
-                </button>
-            </div>
-        `;
-        elements.todaysFoodList.appendChild(li);
-    });
-    
-    // Refresh icons inside dynamically appended code
+    SehatRender.renderLoggedFoodList(elements.todaysFoodList, state.todayLog.food, deleteFoodItem);
     lucide.createIcons();
 }
-
-// Window scope callback to avoid inline modular issues with dynamic delete buttons
-window.removeFoodCallback = function(id) {
-    deleteFoodItem(id);
-};
 
 // Water Glasses tracking logic
 function addWaterGlasses(num) {
@@ -1137,7 +1104,7 @@ async function simulateScannerAI() {
     elements.scanningOverlay.style.display = "flex";
     
     // Check if API Key exists
-    const apiKey = localStorage.getItem("sehat_gemini_api_key") || "";
+    const apiKey = state.geminiApiKey || SehatApiKeyStorage.migrateAndLoadGeminiApiKey() || "";
     
     // If key is present and we have a custom uploaded image
     if (apiKey && state.uploadedBase64 && !state.selectedScannerPreset) {
@@ -1236,23 +1203,9 @@ function runOfflineScanner() {
 }
 
 function renderScanResults(scanData) {
-    elements.scanDishName.innerText = scanData.name;
-    elements.scanTotalCalories.innerText = `${scanData.calories} kcal`;
-
-    elements.scanComponentsList.innerHTML = "";
-    scanData.components.forEach(comp => {
-        const li = document.createElement("li");
-        li.style.display = "flex";
-        li.style.justifyContent = "space-between";
-        li.style.padding = "0.25rem 0";
-        li.style.borderBottom = "1px dotted rgba(255, 255, 255, 0.05)";
-        li.innerHTML = `
-            <span>${comp.name} (${comp.portion})</span>
-            <span class="text-teal">${comp.calories} kcal</span>
-        `;
-        elements.scanComponentsList.appendChild(li);
-    });
-
+    elements.scanDishName.textContent = scanData.name == null ? "" : String(scanData.name);
+    elements.scanTotalCalories.textContent = `${scanData.calories} kcal`;
+    SehatRender.renderScanComponents(elements.scanComponentsList, scanData.components);
     elements.scannerResult.classList.remove("hidden");
 }
 
